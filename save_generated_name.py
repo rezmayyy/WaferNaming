@@ -1,12 +1,7 @@
 import re
 from pathlib import Path
 
-
-def desktop_dir():
-    for path in (Path.home() / "OneDrive" / "Desktop", Path.home() / "Desktop"):
-        if path.is_dir():
-            return path
-    return Path.home() / "Desktop"
+RESULTS_ROOT = Path(r"C:Foo\Bar")
 
 
 def chamber_number(raw):
@@ -26,10 +21,17 @@ def safe_filename(name):
     return cleaned or "untitled"
 
 
-def save_directory(chamber_raw, run="", spec="", cwl="", customer=""):
+def folder_name_from_display(displayed, chamber_raw, run="", spec="", cwl="", customer=""):
+    displayed = (displayed or "").strip()
+    if displayed:
+        return safe_filename(displayed.split(" - ")[0].strip())
+    return run_folder_name(chamber_raw, run, spec, cwl, customer)
+
+
+def save_directory(chamber_raw, run="", spec="", cwl="", customer="", displayed=""):
     chamber = chamber_folder_name(chamber_raw)
-    run_folder = run_folder_name(chamber_raw, run, spec, cwl, customer)
-    return desktop_dir() / "temp" / chamber / run_folder
+    run_folder = folder_name_from_display(displayed, chamber_raw, run, spec, cwl, customer)
+    return RESULTS_ROOT / chamber / run_folder
 
 
 def run_folder_name(chamber_raw, run="", spec="", cwl="", customer=""):
@@ -47,11 +49,14 @@ def run_folder_name(chamber_raw, run="", spec="", cwl="", customer=""):
     return safe_filename(name)
 
 
-def create_run_folder(chamber_raw, run="", spec="", cwl="", customer=""):
+def create_run_folder(chamber_raw, run="", spec="", cwl="", customer="", displayed=""):
     folder = chamber_folder_name(chamber_raw)
     if not folder:
         raise ValueError("missing_chamber")
 
-    dest_dir = save_directory(chamber_raw, run, spec, cwl, customer)
+    dest_dir = save_directory(chamber_raw, run, spec, cwl, customer, displayed)
+    if dest_dir.exists():
+        return dest_dir, False
+
     dest_dir.mkdir(parents=True, exist_ok=True)
-    return dest_dir
+    return dest_dir, True

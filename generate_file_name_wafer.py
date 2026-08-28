@@ -164,14 +164,24 @@ def show_created_feedback():
     create_folder_button._reset_id = window.after(1200, reset_create_folder_button)
 
 
+def show_exists_feedback():
+    create_folder_button.config(text="Already exists")
+    pending = getattr(create_folder_button, "_reset_id", None)
+    if pending is not None:
+        window.after_cancel(pending)
+    create_folder_button._reset_id = window.after(1600, reset_create_folder_button)
+
+
 def create_folder(event=None):
+    displayed = result_entry.get()
     try:
-        create_run_folder(
+        dest_dir, created = create_run_folder(
             chamber_var.get(),
             run_var.get(),
             spec_var.get(),
             cwl_var.get(),
             customer_var.get(),
+            displayed,
         )
     except ValueError:
         messagebox.showwarning("Missing chamber", "Enter a chamber number before creating a folder.")
@@ -179,10 +189,18 @@ def create_folder(event=None):
     except OSError as error:
         messagebox.showerror("Create folder failed", str(error))
         return
-    show_created_feedback()
+
+    if created:
+        show_created_feedback()
+    else:
+        show_exists_feedback()
+        messagebox.showinfo("Folder exists", f"This folder already exists:\n{dest_dir}")
 
 
 def update_filename(*args):
+    if "result_entry" in globals() and window.focus_get() is result_entry:
+        return
+
     run = run_var.get().strip()
     spec = spec_var.get().strip()
     cwl = cwl_var.get().strip()
